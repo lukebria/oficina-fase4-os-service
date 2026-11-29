@@ -193,6 +193,8 @@
                 <version>3.24.0</version>
                 <configuration>
                     <failOnViolation>true</failOnViolation>
+                    <printFailingErrors>true</printFailingErrors>
+                    <targetJdk>${java.version}</targetJdk>
                     <rulesets>
                         <ruleset>category/java/errorprone.xml</ruleset>
                     </rulesets>

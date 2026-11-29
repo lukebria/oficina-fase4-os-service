@@ -33,7 +33,10 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, JwtAuthenticationFilter jwtAuthenticationFilter,
                                              InternalApiKeyAuthenticationFilter internalApiKeyAuthenticationFilter) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
+                // CSRF desligado de propósito (regra java:S4502 revisada): API stateless (sem sessão, ver abaixo), autenticada
+                // só por "Authorization: Bearer" ou "X-Internal-Api-Key" no cabeçalho, nunca por cookie. Sem credencial que o
+                // navegador envie sozinho, não existe o vetor de CSRF que o token protegeria.
+                .csrf(csrf -> csrf.disable()) // NOSONAR
                 .cors(Customizer.withDefaults())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
