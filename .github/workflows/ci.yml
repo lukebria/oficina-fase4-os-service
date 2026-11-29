@@ -73,6 +73,9 @@ jobs:
 
   sonarcloud:
     name: sonarcloud
+    # O plano gratuito do SonarCloud só analisa a branch principal (master) e PRs: push direto em homolog é recusado
+    # ("not allowed to access data from non main branches"). O código de homolog já foi analisado no PR que o levou.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
