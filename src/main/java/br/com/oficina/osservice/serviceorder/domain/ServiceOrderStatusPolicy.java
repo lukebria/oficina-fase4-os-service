@@ -4,6 +4,7 @@ import br.com.oficina.osservice.shared.domain.ServiceOrderStatus;
 import br.com.oficina.osservice.shared.exception.BusinessException;
 import org.springframework.http.HttpStatus;
 
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +33,7 @@ public final class ServiceOrderStatusPolicy {
         ALLOWED.put(AGUARDANDO_APROVACAO, List.of(AGUARDANDO_PAGAMENTO, RECUSADA, CANCELADA));
         ALLOWED.put(AGUARDANDO_PAGAMENTO, List.of(EM_EXECUCAO, CANCELADA));
         ALLOWED.put(EM_EXECUCAO, List.of(FINALIZADA, CANCELADA));
-        ALLOWED.put(FINALIZADA, List.of(ENTREGUE));
+        ALLOWED.put(FINALIZADA, Collections.singletonList(ENTREGUE));
         ALLOWED.put(ENTREGUE, List.of());
         ALLOWED.put(RECUSADA, List.of());
         ALLOWED.put(CANCELADA, List.of());
