@@ -15,5 +15,12 @@ mínima de **80%** passam a ser checagens obrigatórias para o merge. Até a pri
 - Painel do projeto: https://sonarcloud.io/project/overview?id=lukebria_oficina-fase4-os-service
 - Organização: `2026-oficina-mvp-pos-fiap` · Chave do projeto: `lukebria_oficina-fase4-os-service`
 
+## Mensageria (SQS/SNS FIFO)
+
+O OS Service orquestra a saga trocando mensagens com o Billing e o Execution: transactional outbox para publicar,
+fila `os-saga-replies` para receber, consumo idempotente e `traceparent` nos atributos. Envelope, filas, regras e
+um exemplo de cada mensagem em [`docs/contracts/`](docs/contracts/README.md). Desligada por padrão
+(`MESSAGING_ENABLED=false`): local e nos testes nada precisa da AWS.
+
 ## Fluxo de branches
 `feat/*` → `homolog` → `master` (PR obrigatório; `master` protegida).

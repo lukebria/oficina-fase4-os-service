@@ -2,6 +2,8 @@ package br.com.oficina.osservice.serviceorder.application;
 
 import br.com.oficina.osservice.customer.application.port.out.CustomerRepositoryPort;
 import br.com.oficina.osservice.customer.domain.Customer;
+import br.com.oficina.osservice.messaging.application.port.out.DomainEventPublisher;
+import br.com.oficina.osservice.messaging.domain.contract.OrdemServicoStatusAlterado;
 import br.com.oficina.osservice.serviceorder.ServiceOrderFixtures;
 import br.com.oficina.osservice.serviceorder.application.port.in.CreateServiceOrderCommand;
 import br.com.oficina.osservice.serviceorder.application.port.out.ServiceOrderNotificationPort;
@@ -15,6 +17,7 @@ import br.com.oficina.osservice.vehicle.domain.Vehicle;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -48,6 +51,8 @@ class ServiceOrderServiceTest {
     ServiceOrderNotificationPort notifications;
     @Mock
     BusinessMetrics metrics;
+    @Mock
+    DomainEventPublisher events;
 
     @InjectMocks
     ServiceOrderService service;
@@ -85,6 +90,13 @@ class ServiceOrderServiceTest {
         assertThat(created.getVehicle()).isSameAs(vehicle);
         verify(metrics).recordServiceOrderCreated();
         verify(notifications).notifyStatusChanged(created);
+
+        var event = ArgumentCaptor.forClass(OrdemServicoStatusAlterado.class);
+        verify(events).publish(eq("os-" + created.getId()), event.capture());
+        assertThat(event.getValue().previousStatus()).isNull();
+        assertThat(event.getValue().newStatus()).isEqualTo("RECEBIDA");
+        assertThat(event.getValue().osCode()).isEqualTo(created.getCode());
+        assertThat(event.getValue().changedAt()).isNotNull();
     }
 
     @Test
@@ -150,6 +162,11 @@ class ServiceOrderServiceTest {
         verify(serviceOrders).save(order);
         verify(metrics).recordServiceOrderStatusDuration(eq(ServiceOrderStatus.FINALIZADA), any(Duration.class));
         verify(notifications).notifyStatusChanged(order);
+
+        var event = ArgumentCaptor.forClass(OrdemServicoStatusAlterado.class);
+        verify(events).publish(anyString(), event.capture());
+        assertThat(event.getValue().previousStatus()).isEqualTo("FINALIZADA");
+        assertThat(event.getValue().newStatus()).isEqualTo("ENTREGUE");
     }
 
     @Test
@@ -159,6 +176,7 @@ class ServiceOrderServiceTest {
 
         assertThatThrownBy(() -> service.deliver(3L)).isInstanceOf(BusinessException.class);
         verify(serviceOrders, never()).save(any());
+        verify(events, never()).publish(anyString(), any());
     }
 
     @Test

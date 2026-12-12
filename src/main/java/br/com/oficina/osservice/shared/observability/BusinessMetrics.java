@@ -37,4 +37,19 @@ public class BusinessMetrics {
     public void recordIntegrationFailure(String integration) {
         registry.counter("integration.failure", "integration", integration).increment();
     }
+
+    /** Mensagem do outbox entregue à fila/tópico. */
+    public void recordOutboxSent(String messageType) {
+        registry.counter("messaging.outbox.sent", "type", messageType).increment();
+    }
+
+    /** Falha de envio: {@code gaveUp=true} quando a mensagem esgotou as tentativas e virou FAILED (alerta no plano 09). */
+    public void recordOutboxFailure(String messageType, boolean gaveUp) {
+        registry.counter(gaveUp ? "messaging.outbox.failed" : "messaging.outbox.retry", "type", messageType).increment();
+    }
+
+    /** Resposta consumida da fila da saga, com o desfecho (processed, duplicate, unreadable, error). */
+    public void recordReplyReceived(String messageType, String outcome) {
+        registry.counter("messaging.reply.received", "type", messageType, "outcome", outcome).increment();
+    }
 }
