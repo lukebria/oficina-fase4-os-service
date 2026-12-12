@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Endpoint de serviço-a-serviço consumido pela Function Serverless externa (autenticação via CPF) — ver
- * docs/architecture.md, seção 5. Autenticado por API key própria, não por JWT.
+ * docs/architecture.md, seção Segurança. Autenticado por API key própria, não por JWT.
  */
 @SpringBootTest
 @AutoConfigureMockMvc

@@ -1,0 +1,106 @@
+name: Infra (Terraform)
+
+# Infra própria do OS Service (plano 04.5): RDS, segredo, filas SQS FIFO + DLQ e tópico SNS FIFO, em infra/.
+# Disparo manual (plan ou apply) ou chamado pelo cd.yml (passo 6) antes do deploy. Gasta crédito do Learner Lab no
+# apply: o oficina-fase4-infra-k8s precisa estar no ar (rede, SG do cluster e lock do state vêm dele).
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "plan (só simula) ou apply (cria/atualiza os recursos)"
+        type: choice
+        options: [plan, apply]
+        default: plan
+  workflow_call:
+    inputs:
+      action:
+        type: string
+        default: apply
+      ref:
+        description: "Commit a aplicar (o cd.yml passa o SHA implantado; no workflow_run o padrão seria a branch padrão)"
+        type: string
+        default: ""
+    outputs:
+      os_events_topic_arns:
+        description: "Mapa ambiente => ARN do tópico de eventos (JSON)"
+        value: ${{ jobs.terraform.outputs.os_events_topic_arns }}
+      rds_identifier:
+        description: "Identificador da instância RDS"
+        value: ${{ jobs.terraform.outputs.rds_identifier }}
+      rds_secret_name:
+        description: "Segredo com as credenciais do banco"
+        value: ${{ jobs.terraform.outputs.rds_secret_name }}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-os-service
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  terraform:
+    name: terraform-${{ inputs.action }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    outputs:
+      os_events_topic_arns: ${{ steps.out.outputs.os_events_topic_arns }}
+      rds_identifier: ${{ steps.out.outputs.rds_identifier }}
+      rds_secret_name: ${{ steps.out.outputs.rds_secret_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.7
+          terraform_wrapper: false
+
+      # Bucket de state da conta das credenciais (plano 18) e conferência de que o infra-k8s já subiu.
+      - name: State bucket
+        id: state
+        run: |
+          echo "Conta AWS: $(aws sts get-caller-identity --query Account --output text)"
+          BUCKET=$(bash ../scripts/state-bucket.sh)
+          if ! aws s3api head-object --bucket "$BUCKET" --key oficina-fase4/infra-k8s/terraform.tfstate >/dev/null 2>&1; then
+            echo "::error::State do oficina-fase4-infra-k8s não encontrado em $BUCKET. Suba o infra-k8s primeiro."
+            exit 1
+          fi
+          echo "bucket=$BUCKET" >> "$GITHUB_OUTPUT"
+
+      - name: Terraform init
+        run: terraform init -input=false -backend-config="bucket=${{ steps.state.outputs.bucket }}"
+
+      - name: Terraform plan
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_DEFAULT_REGION || 'us-east-1' }}
+          TF_VAR_infra_state_bucket: ${{ steps.state.outputs.bucket }}
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        if: inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Outputs
+        id: out
+        if: inputs.action == 'apply'
+        run: |
+          {
+            echo "os_events_topic_arns=$(terraform output -json os_events_topic_arns | jq -c .)"
+            echo "rds_identifier=$(terraform output -raw rds_identifier)"
+            echo "rds_secret_name=$(terraform output -raw rds_secret_name)"
+          } >> "$GITHUB_OUTPUT"
+          terraform output

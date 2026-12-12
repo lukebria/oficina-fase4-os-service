@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor At as Atendente
+    participant OS as OS Service (orquestrador)
+    participant EX as Execution Service
+    participant BI as Billing Service
+    actor Cl as Cliente
+
+    At->>OS: POST /os/api/service-orders
+    OS->>OS: OS RECEBIDA + saga RUNNING (mesma transação + outbox)
+    OS->>EX: IniciarDiagnostico
+    EX-->>OS: DiagnosticoIniciado (OS EM_DIAGNOSTICO)
+    EX-->>OS: DiagnosticoConcluido (itens e preços)
+    OS->>BI: GerarOrcamento
+    BI-->>OS: OrcamentoGerado (OS AGUARDANDO_APROVACAO)
+    Cl->>BI: aprova o orçamento
+    BI-->>OS: OrcamentoAprovado (OS AGUARDANDO_PAGAMENTO)
+    Cl->>BI: paga (Mercado Pago)
+    BI-->>OS: PagamentoConfirmado
+    OS->>EX: ExecutarServico
+    EX-->>OS: ExecucaoIniciada (peças reservadas, OS EM_EXECUCAO)
+    EX-->>OS: ExecucaoFinalizada (OS FINALIZADA, saga COMPLETED)
+    At->>OS: POST /os/api/service-orders/{id}/delivery (OS ENTREGUE)

@@ -10,7 +10,7 @@ import java.util.Date;
 /**
  * Assina tokens do fluxo público de cliente (autenticação via CPF) do mesmo jeito que a Function Serverless externa
  * faria — usado só em testes, para simular esse emissor sem depender do outro repositório. Ver
- * docs/architecture.md, seção 5, para o contrato completo (claims, segredo dedicado).
+ * docs/architecture.md, seção Segurança, para o contrato completo (claims, segredo dedicado).
  */
 public final class TestCustomerTokens {
     private TestCustomerTokens() {}

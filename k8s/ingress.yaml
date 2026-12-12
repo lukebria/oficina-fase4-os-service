@@ -1,0 +1,25 @@
+# Rotas do OS Service no Kong (decisão 13): tudo sob /os (admin, interno da Lambda, Swagger, actuator). O context path
+# do app já é /os, então o Kong repassa o caminho inteiro (strip-path false).
+# Host por ambiente (plano 04.6): prod = hostname do Load Balancer do Kong; homolog = homolog.oficina-fase4.local
+# (cabeçalho Host). Assim os dois ambientes convivem no mesmo Kong sem colidir.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: os-service
+  labels:
+    app: os-service
+  annotations:
+    konghq.com/strip-path: "false"
+spec:
+  ingressClassName: kong
+  rules:
+    - host: ${INGRESS_HOST}
+      http:
+        paths:
+          - path: /os
+            pathType: Prefix
+            backend:
+              service:
+                name: os-service
+                port:
+                  name: http

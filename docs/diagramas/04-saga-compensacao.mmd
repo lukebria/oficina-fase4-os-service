@@ -1,0 +1,18 @@
+sequenceDiagram
+    autonumber
+    participant OS as OS Service (orquestrador)
+    participant BI as Billing Service
+    participant EX as Execution Service
+
+    Note over OS: saga em AGUARDANDO_PAGAMENTO
+    BI-->>OS: PagamentoRecusado (motivo RECUSADO ou EXPIRADO)
+    OS->>OS: OS CANCELADA, saga COMPENSATING (prazo de 10 min)
+    par compensações em ordem inversa
+        OS->>BI: CancelarOrcamento
+    and
+        OS->>EX: CancelarDiagnostico
+    end
+    BI-->>OS: OrcamentoCancelado
+    EX-->>OS: DiagnosticoCancelado
+    OS->>OS: saga COMPENSATED
+    Note over OS: sem confirmação em 10 min: reenvia só o que falta;<br/>após 3 reenvios, saga FAILED (intervenção manual)

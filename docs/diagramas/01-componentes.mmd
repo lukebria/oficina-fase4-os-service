@@ -1,0 +1,28 @@
+flowchart LR
+    admin([Atendente / Mecânico / Admin]) -->|JWT admin| kong
+    cliente([Cliente via Lambda]) -->|JWT cliente| kong
+    lambda([Lambda de autenticação]) -->|X-Internal-Api-Key| kong
+    kong[Kong /os/**] --> web
+
+    subgraph os[OS Service - arquitetura hexagonal]
+        web[Adapters web<br/>REST controllers] --> app[Casos de uso<br/>ServiceOrderService, SagaOrchestrator]
+        app --> dom[Domínio<br/>ServiceOrder, SagaInstance]
+        app --> outbox[OutboxWriter]
+        relay[OutboxRelay agendado] --> sqsout[Adapter SQS/SNS]
+        listener[SagaReplySqsListener] --> disp[ReplyDispatcher] --> app
+        timeout[SagaTimeoutJob] --> app
+        app --> jpa[Adapters JPA]
+    end
+
+    jpa --> rds[(RDS PostgreSQL<br/>os_homolog / os_prod)]
+    outbox --> rds
+    relay --> rds
+    sqsout -->|comandos| exq[[execution-commands.fifo]]
+    sqsout -->|comandos| biq[[billing-commands.fifo]]
+    sqsout -->|eventos| sns{{os-events.fifo SNS}}
+    rq[[os-saga-replies.fifo]] --> listener
+    rq -. 5 falhas .-> dlq[[os-saga-replies-dlq.fifo]]
+    exq --> exe[Execution Service]
+    biq --> bil[Billing Service]
+    exe -->|respostas| rq
+    bil -->|respostas| rq
