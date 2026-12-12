@@ -1,11 +1,11 @@
-# Imagem do OS Service. Java 21 no build e no runtime, igual ao CI (antes o build usava a JDK 25).
-FROM eclipse-temurin:21-jdk AS build
+# Imagem do OS Service. Java 21 no build e no runtime, igual ao CI.
+# Build com a imagem do Maven: não depende do wrapper baixar o Maven (download instável no runner)
+FROM maven:3.9.11-eclipse-temurin-21 AS build
 WORKDIR /app
-COPY .mvn/ .mvn/
-COPY mvnw pom.xml ./
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+COPY pom.xml ./
+RUN mvn -B -q dependency:go-offline
 COPY src/ src/
-RUN ./mvnw -B -q -DskipTests package
+RUN mvn -B -q -DskipTests package
 
 FROM eclipse-temurin:21-jre
 # Usuário sem privilégios (o Deployment também exige runAsNonRoot).
