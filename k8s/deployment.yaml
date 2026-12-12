@@ -1,0 +1,136 @@
+# Deployment e Service do OS Service (plano 04.6). Placeholders ${...} substituídos pelo cd.yml com envsubst.
+# Configuração: ConfigMap os-service-config (k8s/config.yaml). Segredos: Secret os-service-secrets, criado pelo cd.yml
+# com kubectl (DB_USER, DB_PASSWORD, JWT_SECRET, CUSTOMER_JWT_SECRET, INTERNAL_API_KEY, SEED_ADMIN_PASSWORD, MAIL_*,
+# NEW_RELIC_LICENSE_KEY), para nenhum valor passar por arquivo.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: os-service
+  labels:
+    app: os-service
+spec:
+  # Sem "replicas": quem decide é o HPA (k8s/hpa.yaml); com o campo, todo deploy voltaria para 1 réplica.
+  selector:
+    matchLabels:
+      app: os-service
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: os-service
+    spec:
+      # O app não fala com a API do Kubernetes. Credenciais AWS: LabRole do nó via IMDS (plano 02), sem nada aqui.
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Cria o database do ambiente (os_homolog / os_prod) se ainda não existir (decisão 18): o RDS não é público,
+        # então só quem está no cluster o alcança. Se duas réplicas tentarem ao mesmo tempo, a que perder confere de novo.
+        - name: db-init
+          image: postgres:16-alpine
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              export PGPASSWORD="$DB_PASSWORD"
+              exists() {
+                psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres -tAc \
+                  "SELECT 1 FROM pg_database WHERE datname = '$DB_NAME'" | grep -q 1
+              }
+              if exists; then echo "Database $DB_NAME já existe"; exit 0; fi
+              psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres -c "CREATE DATABASE \"$DB_NAME\"" || exists
+              echo "Database $DB_NAME pronto"
+          envFrom:
+            - configMapRef:
+                name: os-service-config
+            - secretRef:
+                name: os-service-secrets
+          securityContext:
+            runAsUser: 70 # usuário postgres da imagem alpine
+            runAsGroup: 70
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+      containers:
+        - name: os-service
+          # Tag = SHA do commit: muda a cada deploy e força o rollout.
+          image: ${IMAGE}
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: os-service-config
+            - secretRef:
+                name: os-service-secrets
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp # Tomcat e a JVM escrevem em /tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 100m
+              memory: 384Mi
+            limits:
+              cpu: 500m
+              memory: 768Mi
+          # Probes do Actuator sob o context path /os. A startup dá até 150 s para o Spring subir sem a liveness
+          # reiniciar o pod; a readiness só libera tráfego (e a CPU no cálculo do HPA) com a aplicação pronta.
+          startupProbe:
+            httpGet:
+              path: /os/actuator/health/liveness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /os/actuator/health/readiness
+              port: http
+            periodSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /os/actuator/health/liveness
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: os-service
+  labels:
+    app: os-service
+spec:
+  type: ClusterIP # tráfego externo entra pelo Kong (Ingress)
+  selector:
+    app: os-service
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
