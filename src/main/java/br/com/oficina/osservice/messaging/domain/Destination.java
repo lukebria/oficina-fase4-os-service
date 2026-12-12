@@ -13,19 +13,19 @@ public enum Destination {
     /** Fila SQS ou tópico SNS. */
     public enum Kind { QUEUE, TOPIC }
 
-    private final String logicalName;
-    private final Kind kind;
+    private final String nameSuffix;
+    private final Kind destinationKind;
 
     Destination(String logicalName, Kind kind) {
-        this.logicalName = logicalName;
-        this.kind = kind;
+        this.nameSuffix = logicalName;
+        this.destinationKind = kind;
     }
 
     public String logicalName() {
-        return logicalName;
+        return nameSuffix;
     }
 
     public Kind kind() {
-        return kind;
+        return destinationKind;
     }
 }

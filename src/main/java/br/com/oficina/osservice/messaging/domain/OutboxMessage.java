@@ -60,11 +60,11 @@ public class OutboxMessage {
                 traceparent, body, OutboxStatus.PENDING, 0, now, null, now, null);
     }
 
+    /** Marca como enviada; {@code lastError} fica como histórico da última falha, se houve. */
     public void markSent(Instant now) {
         status = OutboxStatus.SENT;
         sentAt = now;
         attempts++;
-        lastError = null;
     }
 
     /**

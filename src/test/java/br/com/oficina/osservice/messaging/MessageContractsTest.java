@@ -65,7 +65,8 @@ class MessageContractsTest {
     void noOrphanExamples(String folder) throws IOException {
         try (var files = Files.list(CONTRACTS.resolve(folder))) {
             var known = catalog().map(a -> ((Class<?>) a.get()[1]).getSimpleName() + ".json").toList();
-            assertThat(files.map(f -> f.getFileName().toString())).allMatch(known::contains);
+            var names = files.map(f -> f.getFileName().toString()).toList();
+            assertThat(names).isNotEmpty().allMatch(known::contains);
         }
     }
 

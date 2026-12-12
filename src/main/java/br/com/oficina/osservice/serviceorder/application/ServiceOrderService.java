@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -126,7 +127,7 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
                 previousStatus == null ? null : previousStatus.name(),
                 order.getStatus().name(),
                 order.getStatusReason(),
-                OffsetDateTime.now().toInstant()));
+                Instant.now()));
     }
 
     private Customer resolveCustomer(CreateServiceOrderCommand.CustomerData data, String document) {

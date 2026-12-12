@@ -29,7 +29,7 @@ class OutboxMessageTest {
     }
 
     @Test
-    void markSentShouldRecordAttemptAndClearError() {
+    void markSentShouldRecordAttemptAndKeepLastErrorAsHistory() {
         var message = pending();
         message.registerFailure("timeout", NOW, 10);
 
@@ -38,7 +38,7 @@ class OutboxMessageTest {
         assertThat(message.getStatus()).isEqualTo(OutboxStatus.SENT);
         assertThat(message.getSentAt()).isEqualTo(NOW.plusSeconds(5));
         assertThat(message.getAttempts()).isEqualTo(2);
-        assertThat(message.getLastError()).isNull();
+        assertThat(message.getLastError()).isEqualTo("timeout");
     }
 
     @Test
