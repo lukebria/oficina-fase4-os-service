@@ -74,6 +74,8 @@ resource "aws_security_group" "rds" {
 # ==============================================================================
 # Sem Multi-AZ, sem snapshot final e sem proteção contra exclusão: ambiente de estudo no Learner Lab, recriado e
 # destruído no mesmo dia. Criptografia em repouso ligada (chave gerenciada aws/rds, sem custo extra).
+# Backup automático de 7 dias (SonarCloud S6364): sem custo no Lab, porque o armazenamento de backup até o tamanho
+# do banco é gratuito e os backups somem junto com a instância no destroy (delete_automated_backups).
 # Sem db_name: nasce só o database "postgres"; os_homolog e os_prod são criados pelo initContainer do deploy.
 # ==============================================================================
 
@@ -93,12 +95,13 @@ resource "aws_db_instance" "this" {
   db_subnet_group_name   = aws_db_subnet_group.this.name
   vpc_security_group_ids = [aws_security_group.rds.id]
 
-  multi_az                = false
-  publicly_accessible     = false
-  skip_final_snapshot     = true
-  deletion_protection     = false
-  backup_retention_period = 1
-  copy_tags_to_snapshot   = true
+  multi_az                 = false
+  publicly_accessible      = false
+  skip_final_snapshot      = true
+  deletion_protection      = false
+  backup_retention_period  = 7
+  delete_automated_backups = true
+  copy_tags_to_snapshot    = true
 
   tags = {
     Name        = "${var.name_prefix}-postgres"
