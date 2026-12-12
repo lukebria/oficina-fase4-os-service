@@ -72,7 +72,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     /**
      * Token do fluxo público de cliente (autenticação via CPF), emitido pela Function Serverless externa —
-     * ver docs/architecture.md, seção 5. O {@code sub} do token é o documento normalizado, que também vira o
+     * ver docs/architecture.md, seção Segurança. O {@code sub} do token é o documento normalizado, que também vira o
      * principal da autenticação (usado depois para restringir a OS consultada/aprovada ao próprio cliente).
      * Um cliente {@code INACTIVE} nunca autentica, mesmo com um token ainda válido — o status é revalidado a
      * cada request, não só no momento em que a Function externa emitiu o token.

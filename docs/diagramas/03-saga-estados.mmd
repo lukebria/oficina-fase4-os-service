@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> RUNNING: OS aberta / IniciarDiagnostico
+    state RUNNING {
+        [*] --> AGUARDANDO_DIAGNOSTICO
+        AGUARDANDO_DIAGNOSTICO --> AGUARDANDO_ORCAMENTO: DiagnosticoConcluido / GerarOrcamento
+        AGUARDANDO_ORCAMENTO --> AGUARDANDO_APROVACAO: OrcamentoGerado
+        AGUARDANDO_APROVACAO --> AGUARDANDO_PAGAMENTO: OrcamentoAprovado
+        AGUARDANDO_PAGAMENTO --> AGUARDANDO_INICIO_EXECUCAO: PagamentoConfirmado / ExecutarServico
+        AGUARDANDO_INICIO_EXECUCAO --> EM_EXECUCAO: ExecucaoIniciada
+    }
+    RUNNING --> COMPLETED: ExecucaoFinalizada
+    RUNNING --> COMPENSATING: recusa, falha ou prazo vencido
+    COMPENSATING --> COMPENSATED: todas as compensações confirmadas
+    COMPENSATING --> COMPENSATING: prazo vencido / reenvio (até 3)
+    COMPENSATING --> FAILED: sem confirmação após 3 reenvios
+    COMPLETED --> [*]
+    COMPENSATED --> [*]
+    FAILED --> [*]

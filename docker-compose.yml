@@ -1,5 +1,6 @@
 # Ambiente local do OS Service: PostgreSQL próprio + o serviço. Swagger em http://localhost:3000/os/swagger-ui.html
-# (a mensageria SQS/SNS entra no passo 3 do plano 04, com LocalStack).
+# A mensageria SQS/SNS fica desligada (MESSAGING_ENABLED=false): a OS abre e a saga grava os comandos no outbox, mas
+# nada é enviado. Para o fluxo completo, use o ambiente homolog no EKS.
 services:
   postgres:
     image: postgres:16-alpine
