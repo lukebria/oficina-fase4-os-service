@@ -40,7 +40,9 @@ class ServiceOrderTest {
         order.startDiagnosis();
         assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.EM_DIAGNOSTICO);
 
-        order.registerBudget("Troca de óleo", "BUD-1", new BigDecimal("250.00"));
+        order.registerDiagnosis("Troca de óleo");
+        assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.EM_DIAGNOSTICO);
+        order.registerBudget("BUD-1", new BigDecimal("250.00"));
         assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.AGUARDANDO_APROVACAO);
         assertThat(order.getDiagnosis()).isEqualTo("Troca de óleo");
         assertThat(order.getBudgetId()).isEqualTo("BUD-1");
@@ -50,12 +52,12 @@ class ServiceOrderTest {
         assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.AGUARDANDO_PAGAMENTO);
         assertThat(order.getApprovedAt()).isNotNull();
 
-        order.updatePaymentStatus("PENDING");
-        assertThat(order.getPaymentStatus()).isEqualTo("PENDING");
+        order.registerPayment("APROVADO");
+        assertThat(order.getPaymentStatus()).isEqualTo("APROVADO");
+        assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.AGUARDANDO_PAGAMENTO);
 
-        order.confirmPayment("APPROVED");
+        order.startExecution();
         assertThat(order.getStatus()).isEqualTo(ServiceOrderStatus.EM_EXECUCAO);
-        assertThat(order.getPaymentStatus()).isEqualTo("APPROVED");
         assertThat(order.getStartedAt()).isNotNull();
 
         order.finishExecution();

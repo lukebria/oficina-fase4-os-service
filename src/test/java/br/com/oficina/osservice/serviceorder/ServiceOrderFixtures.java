@@ -18,7 +18,8 @@ public final class ServiceOrderFixtures {
             case EM_DIAGNOSTICO -> order.startDiagnosis();
             case AGUARDANDO_APROVACAO -> {
                 advanceTo(order, ServiceOrderStatus.EM_DIAGNOSTICO);
-                order.registerBudget("Troca de óleo e filtro", BUDGET_ID, BUDGET_TOTAL);
+                order.registerDiagnosis("Troca de óleo e filtro");
+                order.registerBudget(BUDGET_ID, BUDGET_TOTAL);
             }
             case AGUARDANDO_PAGAMENTO -> {
                 advanceTo(order, ServiceOrderStatus.AGUARDANDO_APROVACAO);
@@ -26,7 +27,8 @@ public final class ServiceOrderFixtures {
             }
             case EM_EXECUCAO -> {
                 advanceTo(order, ServiceOrderStatus.AGUARDANDO_PAGAMENTO);
-                order.confirmPayment("APPROVED");
+                order.registerPayment("APROVADO");
+                order.startExecution();
             }
             case FINALIZADA -> {
                 advanceTo(order, ServiceOrderStatus.EM_EXECUCAO);

@@ -2,15 +2,12 @@ package br.com.oficina.osservice.serviceorder.application;
 
 import br.com.oficina.osservice.customer.application.port.out.CustomerRepositoryPort;
 import br.com.oficina.osservice.customer.domain.Customer;
-import br.com.oficina.osservice.messaging.application.port.out.DomainEventPublisher;
-import br.com.oficina.osservice.messaging.domain.contract.OrdemServicoStatusAlterado;
+import br.com.oficina.osservice.saga.application.port.in.StartSagaUseCase;
 import br.com.oficina.osservice.serviceorder.application.port.in.CreateServiceOrderCommand;
 import br.com.oficina.osservice.serviceorder.application.port.in.PublicServiceOrderUseCase;
 import br.com.oficina.osservice.serviceorder.application.port.in.ServiceOrderUseCase;
-import br.com.oficina.osservice.serviceorder.application.port.out.ServiceOrderNotificationPort;
 import br.com.oficina.osservice.serviceorder.application.port.out.ServiceOrderRepositoryPort;
 import br.com.oficina.osservice.serviceorder.domain.ServiceOrder;
-import br.com.oficina.osservice.shared.domain.ServiceOrderStatus;
 import br.com.oficina.osservice.shared.exception.BusinessException;
 import br.com.oficina.osservice.shared.observability.BusinessMetrics;
 import br.com.oficina.osservice.shared.validation.DocumentValidator;
@@ -21,10 +18,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
@@ -32,30 +26,29 @@ import java.util.concurrent.ThreadLocalRandom;
 @Service
 public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOrderUseCase {
     private static final int MAX_CODE_GENERATION_ATTEMPTS = 5;
-    private static final int MIN_HISTORY_ENTRIES_FOR_DURATION = 2;
     private static final String NOT_FOUND_FOR_DATA = "Ordem de serviço não encontrada para os dados informados.";
 
     private final ServiceOrderRepositoryPort serviceOrders;
     private final CustomerRepositoryPort customers;
     private final VehicleRepositoryPort vehicles;
-    private final ServiceOrderNotificationPort notifications;
+    private final ServiceOrderStatusChanger statusChanger;
     private final BusinessMetrics metrics;
-    private final DomainEventPublisher events;
+    private final StartSagaUseCase sagas;
 
     public ServiceOrderService(
             ServiceOrderRepositoryPort serviceOrders,
             CustomerRepositoryPort customers,
             VehicleRepositoryPort vehicles,
-            ServiceOrderNotificationPort notifications,
+            ServiceOrderStatusChanger statusChanger,
             BusinessMetrics metrics,
-            DomainEventPublisher events
+            StartSagaUseCase sagas
     ) {
         this.serviceOrders = serviceOrders;
         this.customers = customers;
         this.vehicles = vehicles;
-        this.notifications = notifications;
+        this.statusChanger = statusChanger;
         this.metrics = metrics;
-        this.events = events;
+        this.sagas = sagas;
     }
 
     @Override
@@ -71,8 +64,8 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
     }
 
     /**
-     * Abre a OS em RECEBIDA. A partir daqui o fluxo (diagnóstico → orçamento → aprovação → pagamento → execução) é
-     * conduzido pelo orquestrador da saga (plano 07), que é disparado pela abertura.
+     * Abre a OS em RECEBIDA e inicia a saga na mesma transação (o 1º comando sai pelo outbox só se a OS for gravada).
+     * A partir daqui o fluxo (diagnóstico → orçamento → aprovação → pagamento → execução) é do orquestrador.
      */
     @Override
     @Transactional
@@ -84,10 +77,9 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
         var vehicle = resolveVehicle(command.vehicle(), customer, plate);
 
         var order = new ServiceOrder(generateUniqueOrderCode(), customer, vehicle, command.customerNotes());
-        var saved = serviceOrders.save(order);
+        var saved = statusChanger.save(order, null);
         metrics.recordServiceOrderCreated();
-        publishStatusChanged(saved, null);
-        notifications.notifyStatusChanged(saved);
+        sagas.start(saved);
         return saved;
     }
 
@@ -97,11 +89,7 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
         var order = findEntity(id);
         var previousStatus = order.getStatus();
         order.deliver();
-        serviceOrders.save(order);
-        recordPreviousStatusDuration(order);
-        publishStatusChanged(order, previousStatus);
-        notifications.notifyStatusChanged(order);
-        return order;
+        return statusChanger.save(order, previousStatus);
     }
 
     @Override
@@ -114,20 +102,6 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
             throw new BusinessException(NOT_FOUND_FOR_DATA, HttpStatus.NOT_FOUND);
         }
         return order;
-    }
-
-    /**
-     * Evento de domínio no tópico SNS da OS, gravado no outbox desta mesma transação (plano 04.3). Grupo FIFO por OS,
-     * para os eventos de uma mesma OS chegarem em ordem.
-     */
-    private void publishStatusChanged(ServiceOrder order, ServiceOrderStatus previousStatus) {
-        events.publish("os-" + order.getId(), new OrdemServicoStatusAlterado(
-                order.getId(),
-                order.getCode(),
-                previousStatus == null ? null : previousStatus.name(),
-                order.getStatus().name(),
-                order.getStatusReason(),
-                Instant.now()));
     }
 
     private Customer resolveCustomer(CreateServiceOrderCommand.CustomerData data, String document) {
@@ -144,22 +118,6 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
         vehicle.update(customer, plate, data.brand(), data.model(), data.manufacturingYear());
         vehicles.save(vehicle);
         return vehicle;
-    }
-
-    /**
-     * Métrica de observabilidade (dashboard "tempo médio de execução por status"): quanto tempo a OS ficou no status
-     * anterior, comparando as duas últimas entradas do histórico. Não falha a operação se o histórico for curto.
-     */
-    private void recordPreviousStatusDuration(ServiceOrder order) {
-        var history = order.getHistory();
-        if (history.size() < MIN_HISTORY_ENTRIES_FOR_DURATION) {
-            return;
-        }
-        var previous = history.get(history.size() - 2);
-        var current = history.get(history.size() - 1);
-        var zone = ZoneId.systemDefault();
-        var elapsed = Duration.between(previous.getChangedAt().atZone(zone), current.getChangedAt().atZone(zone));
-        metrics.recordServiceOrderStatusDuration(previous.getStatus(), elapsed);
     }
 
     private ServiceOrder findEntity(Long id) {

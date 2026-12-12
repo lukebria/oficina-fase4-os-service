@@ -63,6 +63,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/service-orders").hasAnyRole(ADMIN, MECHANIC, ATTENDANT)
                         .requestMatchers(HttpMethod.POST, "/api/service-orders/{id}/delivery").hasAnyRole(ADMIN, ATTENDANT)
 
+                        .requestMatchers(HttpMethod.GET, "/api/sagas/{osId}").hasAnyRole(ADMIN, MECHANIC, ATTENDANT)
                         .requestMatchers(HttpMethod.GET, "/api/reports/average-execution-time").hasRole(ADMIN)
 
                         .anyRequest().authenticated()

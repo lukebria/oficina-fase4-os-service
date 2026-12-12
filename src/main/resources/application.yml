@@ -134,3 +134,15 @@ app:
     retention:
       sent-outbox-days: 7
       processed-message-days: 14
+  # Prazos da saga (plano 04.4). Vencido o prazo, a saga compensa; para o vídeo, encurtar por variável de ambiente.
+  saga:
+    timeouts:
+      diagnosis: ${SAGA_TIMEOUT_DIAGNOSIS:48h}
+      budget: ${SAGA_TIMEOUT_BUDGET:5m}
+      approval: ${SAGA_TIMEOUT_APPROVAL:7d}
+      payment: ${SAGA_TIMEOUT_PAYMENT:48h}
+      execution-start: ${SAGA_TIMEOUT_EXECUTION_START:10m}
+      compensation: ${SAGA_TIMEOUT_COMPENSATION:10m}
+    compensation-max-retries: 3
+    timeout-scan-interval-ms: 30000
+    timeout-scan-batch-size: 50
