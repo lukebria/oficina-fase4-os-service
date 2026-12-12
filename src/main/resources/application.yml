@@ -115,3 +115,22 @@ app:
     from: ${MAIL_FROM:${MAIL_USERNAME:no-reply@oficina.com}}
   internal:
     api-key: ${INTERNAL_API_KEY:troque-esta-chave-interna-em-producao}
+  # Mensageria SQS/SNS FIFO (plano 04.3). Desligada por padrão: o outbox grava, mas nada é enviado nem consumido e
+  # nenhum cliente AWS é criado. No K8s: MESSAGING_ENABLED=true, MESSAGING_ENV=homolog|prod e o ARN do tópico.
+  messaging:
+    enabled: ${MESSAGING_ENABLED:false}
+    env: ${MESSAGING_ENV:homolog}
+    region: ${AWS_REGION:us-east-1}
+    endpoint-override: ${AWS_ENDPOINT_URL:}
+    events-topic-arn: ${OS_EVENTS_TOPIC_ARN:}
+    outbox:
+      poll-interval-ms: 1000
+      batch-size: 50
+      max-attempts: 10
+    replies:
+      wait-time-seconds: 20
+      max-messages: 10
+      error-backoff-ms: 5000
+    retention:
+      sent-outbox-days: 7
+      processed-message-days: 14

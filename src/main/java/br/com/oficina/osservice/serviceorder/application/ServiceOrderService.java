@@ -2,12 +2,15 @@ package br.com.oficina.osservice.serviceorder.application;
 
 import br.com.oficina.osservice.customer.application.port.out.CustomerRepositoryPort;
 import br.com.oficina.osservice.customer.domain.Customer;
+import br.com.oficina.osservice.messaging.application.port.out.DomainEventPublisher;
+import br.com.oficina.osservice.messaging.domain.contract.OrdemServicoStatusAlterado;
 import br.com.oficina.osservice.serviceorder.application.port.in.CreateServiceOrderCommand;
 import br.com.oficina.osservice.serviceorder.application.port.in.PublicServiceOrderUseCase;
 import br.com.oficina.osservice.serviceorder.application.port.in.ServiceOrderUseCase;
 import br.com.oficina.osservice.serviceorder.application.port.out.ServiceOrderNotificationPort;
 import br.com.oficina.osservice.serviceorder.application.port.out.ServiceOrderRepositoryPort;
 import br.com.oficina.osservice.serviceorder.domain.ServiceOrder;
+import br.com.oficina.osservice.shared.domain.ServiceOrderStatus;
 import br.com.oficina.osservice.shared.exception.BusinessException;
 import br.com.oficina.osservice.shared.observability.BusinessMetrics;
 import br.com.oficina.osservice.shared.validation.DocumentValidator;
@@ -19,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
@@ -36,19 +40,22 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
     private final VehicleRepositoryPort vehicles;
     private final ServiceOrderNotificationPort notifications;
     private final BusinessMetrics metrics;
+    private final DomainEventPublisher events;
 
     public ServiceOrderService(
             ServiceOrderRepositoryPort serviceOrders,
             CustomerRepositoryPort customers,
             VehicleRepositoryPort vehicles,
             ServiceOrderNotificationPort notifications,
-            BusinessMetrics metrics
+            BusinessMetrics metrics,
+            DomainEventPublisher events
     ) {
         this.serviceOrders = serviceOrders;
         this.customers = customers;
         this.vehicles = vehicles;
         this.notifications = notifications;
         this.metrics = metrics;
+        this.events = events;
     }
 
     @Override
@@ -79,6 +86,7 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
         var order = new ServiceOrder(generateUniqueOrderCode(), customer, vehicle, command.customerNotes());
         var saved = serviceOrders.save(order);
         metrics.recordServiceOrderCreated();
+        publishStatusChanged(saved, null);
         notifications.notifyStatusChanged(saved);
         return saved;
     }
@@ -87,9 +95,11 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
     @Transactional
     public ServiceOrder deliver(Long id) {
         var order = findEntity(id);
+        var previousStatus = order.getStatus();
         order.deliver();
         serviceOrders.save(order);
         recordPreviousStatusDuration(order);
+        publishStatusChanged(order, previousStatus);
         notifications.notifyStatusChanged(order);
         return order;
     }
@@ -104,6 +114,20 @@ public class ServiceOrderService implements ServiceOrderUseCase, PublicServiceOr
             throw new BusinessException(NOT_FOUND_FOR_DATA, HttpStatus.NOT_FOUND);
         }
         return order;
+    }
+
+    /**
+     * Evento de domínio no tópico SNS da OS, gravado no outbox desta mesma transação (plano 04.3). Grupo FIFO por OS,
+     * para os eventos de uma mesma OS chegarem em ordem.
+     */
+    private void publishStatusChanged(ServiceOrder order, ServiceOrderStatus previousStatus) {
+        events.publish("os-" + order.getId(), new OrdemServicoStatusAlterado(
+                order.getId(),
+                order.getCode(),
+                previousStatus == null ? null : previousStatus.name(),
+                order.getStatus().name(),
+                order.getStatusReason(),
+                Instant.now()));
     }
 
     private Customer resolveCustomer(CreateServiceOrderCommand.CustomerData data, String document) {
