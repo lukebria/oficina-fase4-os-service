@@ -48,6 +48,28 @@ public class BusinessMetrics {
         registry.counter(gaveUp ? "messaging.outbox.failed" : "messaging.outbox.retry", "type", messageType).increment();
     }
 
+    public void recordSagaStarted() {
+        registry.counter("saga.started").increment();
+    }
+
+    /** Saga encerrada: {@code outcome} = COMPLETED, COMPENSATED ou FAILED. */
+    public void recordSagaFinished(String outcome, Duration duration) {
+        registry.counter("saga." + outcome.toLowerCase(java.util.Locale.ROOT)).increment();
+        Timer.builder("saga.duration").tag("outcome", outcome).register(registry).record(duration);
+    }
+
+    public void recordSagaCompensationStarted(String step) {
+        registry.counter("saga.compensation.started", "step", step).increment();
+    }
+
+    public void recordSagaTimeout(String step) {
+        registry.counter("saga.timeout", "step", step).increment();
+    }
+
+    public void recordSagaReplyIgnored(String messageType) {
+        registry.counter("saga.reply.ignored", "type", messageType).increment();
+    }
+
     /** Resposta consumida da fila da saga, com o desfecho (processed, duplicate, unreadable, error). */
     public void recordReplyReceived(String messageType, String outcome) {
         registry.counter("messaging.reply.received", "type", messageType, "outcome", outcome).increment();

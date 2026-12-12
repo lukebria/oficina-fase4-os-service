@@ -5,6 +5,7 @@ import br.com.oficina.osservice.messaging.domain.contract.CancelarOrcamento;
 import br.com.oficina.osservice.messaging.domain.contract.CommandPayload;
 import br.com.oficina.osservice.messaging.domain.contract.DiagnosticoCancelado;
 import br.com.oficina.osservice.messaging.domain.contract.DiagnosticoConcluido;
+import br.com.oficina.osservice.messaging.domain.contract.DiagnosticoIniciado;
 import br.com.oficina.osservice.messaging.domain.contract.EstornarPagamento;
 import br.com.oficina.osservice.messaging.domain.contract.ExecucaoFalhou;
 import br.com.oficina.osservice.messaging.domain.contract.ExecucaoFinalizada;
@@ -47,7 +48,7 @@ public final class MessageCatalog {
             EstornarPagamento.class, Destination.BILLING_COMMANDS);
 
     private static final Map<String, Class<? extends ReplyPayload>> REPLY_TYPES = Stream.<Class<? extends ReplyPayload>>of(
-                    DiagnosticoConcluido.class, DiagnosticoCancelado.class, ExecucaoIniciada.class,
+                    DiagnosticoIniciado.class, DiagnosticoConcluido.class, DiagnosticoCancelado.class, ExecucaoIniciada.class,
                     ExecucaoFinalizada.class, ExecucaoFalhou.class, ReservaLiberada.class, OrcamentoGerado.class,
                     OrcamentoAprovado.class, OrcamentoRecusado.class, PagamentoConfirmado.class,
                     PagamentoRecusado.class, OrcamentoCancelado.class, PagamentoEstornado.class)

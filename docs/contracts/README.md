@@ -47,12 +47,23 @@ Todo corpo de mensagem é um JSON com este formato:
   apagada: ela vai para a DLQ depois de 5 recebimentos.
 - Se uma mensagem falhar, não processe as seguintes do mesmo `MessageGroupId` no mesmo lote.
 
+## Regras da saga (plano 04.4)
+- **Comandos de compensação** (`CancelarDiagnostico`, `CancelarOrcamento`, `LiberarReserva`, `EstornarPagamento`)
+  são **idempotentes por `osId`** e **sempre confirmados** com a resposta correspondente (`DiagnosticoCancelado`,
+  `OrcamentoCancelado`, `ReservaLiberada`, `PagamentoEstornado`), mesmo quando não há nada a desfazer (ex.:
+  `CancelarOrcamento` sem orçamento criado). Sem confirmação em 10 min, o OS reenvia o comando com outro
+  `messageId`; depois de 3 reenvios a saga vai para `FAILED`.
+- O Execution envia `DiagnosticoIniciado` quando o mecânico pega a OS da fila (a OS sai de `RECEBIDA`) e
+  `ExecucaoIniciada` só depois de reservar as peças (a OS só então vai para `EM_EXECUCAO`).
+- Uma resposta fora do passo esperado é ignorada pelo orquestrador e fica registrada na linha do tempo da saga.
+  A exceção é `PagamentoConfirmado` depois de a OS ser cancelada: o OS responde com `EstornarPagamento`.
+
 ## Catálogo
 
 | Pasta | Mensagens |
 |---|---|
 | [`commands/`](commands/) | `IniciarDiagnostico`, `CancelarDiagnostico`, `ExecutarServico`, `LiberarReserva` (→ Execution); `GerarOrcamento`, `CancelarOrcamento`, `EstornarPagamento` (→ Billing) |
-| [`replies/`](replies/) | `DiagnosticoConcluido`, `DiagnosticoCancelado`, `ExecucaoIniciada`, `ExecucaoFinalizada`, `ExecucaoFalhou`, `ReservaLiberada` (Execution); `OrcamentoGerado`, `OrcamentoAprovado`, `OrcamentoRecusado`, `PagamentoConfirmado`, `PagamentoRecusado`, `OrcamentoCancelado`, `PagamentoEstornado` (Billing) |
+| [`replies/`](replies/) | `DiagnosticoIniciado`, `DiagnosticoConcluido`, `DiagnosticoCancelado`, `ExecucaoIniciada`, `ExecucaoFinalizada`, `ExecucaoFalhou`, `ReservaLiberada` (Execution); `OrcamentoGerado`, `OrcamentoAprovado`, `OrcamentoRecusado`, `PagamentoConfirmado`, `PagamentoRecusado`, `OrcamentoCancelado`, `PagamentoEstornado` (Billing) |
 | [`events/`](events/) | `OrdemServicoStatusAlterado` |
 
 Valores enumerados: `items[].type` = `SERVICE` \| `PART`; `ExecucaoFalhou.reason` = `SEM_ESTOQUE` \|

@@ -78,9 +78,13 @@ public class ServiceOrder extends BaseDomain {
         changeStatus(ServiceOrderStatus.EM_DIAGNOSTICO, "Diagnóstico iniciado.");
     }
 
-    /** Orçamento gerado pelo Billing a partir do diagnóstico; OS aguarda a decisão do cliente. */
-    public void registerBudget(String diagnosis, String budgetId, BigDecimal budgetTotal) {
+    /** Diagnóstico concluído pelo Execution (o status só muda quando o orçamento for gerado). */
+    public void registerDiagnosis(String diagnosis) {
         this.diagnosis = diagnosis;
+    }
+
+    /** Orçamento gerado pelo Billing a partir do diagnóstico; OS aguarda a decisão do cliente. */
+    public void registerBudget(String budgetId, BigDecimal budgetTotal) {
         this.budgetId = budgetId;
         this.budgetTotal = budgetTotal;
         changeStatus(ServiceOrderStatus.AGUARDANDO_APROVACAO, "Orçamento gerado e enviado para aprovação do cliente.");
@@ -96,13 +100,17 @@ public class ServiceOrder extends BaseDomain {
         changeStatus(ServiceOrderStatus.RECUSADA, reason == null || reason.isBlank() ? "Orçamento recusado pelo cliente." : reason);
     }
 
-    public void confirmPayment(String paymentStatus) {
+    /**
+     * Situação do pagamento vinda do Billing. Não muda o status: depois do pagamento a OS continua em
+     * AGUARDANDO_PAGAMENTO até o Execution reservar as peças e iniciar o serviço (decisão do plano 04.4).
+     */
+    public void registerPayment(String paymentStatus) {
         this.paymentStatus = paymentStatus;
-        changeStatus(ServiceOrderStatus.EM_EXECUCAO, "Pagamento confirmado. OS enviada para execução.");
     }
 
-    public void updatePaymentStatus(String paymentStatus) {
-        this.paymentStatus = paymentStatus;
+    /** Peças reservadas e serviço iniciado no Execution. */
+    public void startExecution() {
+        changeStatus(ServiceOrderStatus.EM_EXECUCAO, "Peças reservadas. Execução iniciada.");
     }
 
     public void finishExecution() {

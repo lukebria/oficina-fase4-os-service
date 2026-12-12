@@ -8,7 +8,7 @@ import java.time.Clock;
 
 /** Beans da mensageria que existem sempre, com ou sem AWS (o outbox grava mesmo com a mensageria desligada). */
 @Configuration
-@EnableConfigurationProperties(MessagingProperties.class)
+@EnableConfigurationProperties({MessagingProperties.class, SagaProperties.class})
 public class MessagingConfig {
 
     @Bean

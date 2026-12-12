@@ -49,7 +49,7 @@ class PostgresMigrationIntegrationTest {
     @Test
     void allMigrationsShouldApplyAndMatchTheEntities() {
         assertThat(flyway.info().applied()).extracting(info -> info.getVersion().getVersion())
-                .containsExactly("1", "2");
+                .containsExactly("1", "2", "3");
     }
 
     @Test
