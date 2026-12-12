@@ -162,15 +162,15 @@ public class SagaOrchestrator implements StartSagaUseCase, SagaReplyHandler {
 
     private static void applyUpdate(ServiceOrder order, OrderUpdate update) {
         switch (update) {
-            case OrderUpdate.StartDiagnosis u -> order.startDiagnosis();
-            case OrderUpdate.RegisterDiagnosis u -> order.registerDiagnosis(u.diagnosis());
-            case OrderUpdate.RegisterBudget u -> order.registerBudget(u.budgetId(), u.total());
-            case OrderUpdate.ApproveBudget u -> order.approveBudget();
-            case OrderUpdate.RegisterPayment u -> order.registerPayment(u.paymentStatus());
-            case OrderUpdate.StartExecution u -> order.startExecution();
-            case OrderUpdate.FinishExecution u -> order.finishExecution();
-            case OrderUpdate.RejectBudget u -> order.rejectBudget(u.reason());
-            case OrderUpdate.Cancel u -> order.cancel(u.reason());
+            case OrderUpdate.StartDiagnosis() -> order.startDiagnosis();
+            case OrderUpdate.RegisterDiagnosis(var diagnosis) -> order.registerDiagnosis(diagnosis);
+            case OrderUpdate.RegisterBudget(var budgetId, var total) -> order.registerBudget(budgetId, total);
+            case OrderUpdate.ApproveBudget() -> order.approveBudget();
+            case OrderUpdate.RegisterPayment(var paymentStatus) -> order.registerPayment(paymentStatus);
+            case OrderUpdate.StartExecution() -> order.startExecution();
+            case OrderUpdate.FinishExecution() -> order.finishExecution();
+            case OrderUpdate.RejectBudget(var reason) -> order.rejectBudget(reason);
+            case OrderUpdate.Cancel(var reason) -> order.cancel(reason);
         }
     }
 

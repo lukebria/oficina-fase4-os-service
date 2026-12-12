@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.ZoneId;
 import java.util.Objects;
 
 /**
@@ -69,7 +70,8 @@ public class ServiceOrderStatusChanger {
         }
         var previous = history.get(history.size() - 2);
         var current = history.get(history.size() - 1);
-        var elapsed = Duration.between(previous.getChangedAt(), current.getChangedAt());
+        var zone = ZoneId.systemDefault();
+        var elapsed = Duration.between(previous.getChangedAt().atZone(zone), current.getChangedAt().atZone(zone));
         metrics.recordServiceOrderStatusDuration(previous.getStatus(), elapsed);
     }
 }

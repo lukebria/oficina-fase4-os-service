@@ -16,6 +16,8 @@ import java.time.Duration;
  */
 @Component
 public class BusinessMetrics {
+    private static final String TAG_TYPE = "type";
+
     private final MeterRegistry registry;
 
     public BusinessMetrics(MeterRegistry registry) {
@@ -40,12 +42,12 @@ public class BusinessMetrics {
 
     /** Mensagem do outbox entregue à fila/tópico. */
     public void recordOutboxSent(String messageType) {
-        registry.counter("messaging.outbox.sent", "type", messageType).increment();
+        registry.counter("messaging.outbox.sent", TAG_TYPE, messageType).increment();
     }
 
     /** Falha de envio: {@code gaveUp=true} quando a mensagem esgotou as tentativas e virou FAILED (alerta no plano 09). */
     public void recordOutboxFailure(String messageType, boolean gaveUp) {
-        registry.counter(gaveUp ? "messaging.outbox.failed" : "messaging.outbox.retry", "type", messageType).increment();
+        registry.counter(gaveUp ? "messaging.outbox.failed" : "messaging.outbox.retry", TAG_TYPE, messageType).increment();
     }
 
     public void recordSagaStarted() {
@@ -67,11 +69,11 @@ public class BusinessMetrics {
     }
 
     public void recordSagaReplyIgnored(String messageType) {
-        registry.counter("saga.reply.ignored", "type", messageType).increment();
+        registry.counter("saga.reply.ignored", TAG_TYPE, messageType).increment();
     }
 
     /** Resposta consumida da fila da saga, com o desfecho (processed, duplicate, unreadable, error). */
     public void recordReplyReceived(String messageType, String outcome) {
-        registry.counter("messaging.reply.received", "type", messageType, "outcome", outcome).increment();
+        registry.counter("messaging.reply.received", TAG_TYPE, messageType, "outcome", outcome).increment();
     }
 }

@@ -30,7 +30,11 @@ import java.util.UUID;
  * Fluxo feliz: diagnóstico → orçamento → aprovação → pagamento → execução. Falhas e prazos vencidos desfazem o que
  * já foi feito, na ordem inversa, e a saga só termina ({@link SagaState#COMPENSATED}) quando cada compensação é
  * confirmada.
+ * <p>
+ * {@code deadlineAt} e {@code finishedAt} são nulos de propósito (passo sem prazo, saga em andamento), por isso a
+ * regra NullAssignment do PMD fica desligada aqui.
  */
+@SuppressWarnings("PMD.NullAssignment")
 public class SagaInstance {
     static final String PAYMENT_APPROVED = "APROVADO";
     static final String PAYMENT_REFUNDING = "ESTORNANDO";
@@ -308,6 +312,7 @@ public class SagaInstance {
         return b.build();
     }
 
+    @SuppressWarnings("PMD.ConfusingArgumentToVarargsMethod") // List.of com argumentos fixos, sem varargs
     private static List<Compensation> compensationsForTimeout(SagaStep step) {
         return switch (step) {
             case AGUARDANDO_DIAGNOSTICO -> List.of(Compensation.CANCELAR_DIAGNOSTICO);
@@ -352,7 +357,7 @@ public class SagaInstance {
         private final Instant now;
         private final List<OrderUpdate> updates = new ArrayList<>();
         private final List<CommandPayload> commands = new ArrayList<>();
-        private final List<SagaHistoryEntry> history = new ArrayList<>();
+        private final List<SagaHistoryEntry> entries = new ArrayList<>();
 
         private DecisionBuilder(Instant now) {
             this.now = now;
@@ -369,12 +374,12 @@ public class SagaInstance {
         }
 
         DecisionBuilder history(Kind kind, String detail) {
-            history.add(new SagaHistoryEntry(kind, null, detail, now));
+            entries.add(new SagaHistoryEntry(kind, null, detail, now));
             return this;
         }
 
         SagaDecision build() {
-            return new SagaDecision(updates, commands, history, null);
+            return new SagaDecision(updates, commands, entries, null);
         }
     }
 }

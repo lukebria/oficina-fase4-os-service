@@ -93,8 +93,10 @@ class SagaOrchestratorTest {
         when(sagas.findById(saga.getId())).thenReturn(Optional.of(saga));
         when(serviceOrders.findById(1L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> orchestrator.handle(metadata(saga.getId()), new ExecucaoFinalizada(1L, NOW)))
-                .isInstanceOf(IllegalStateException.class);
+        var metadata = metadata(saga.getId());
+        var reply = new ExecucaoFinalizada(1L, NOW);
+
+        assertThatThrownBy(() -> orchestrator.handle(metadata, reply)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

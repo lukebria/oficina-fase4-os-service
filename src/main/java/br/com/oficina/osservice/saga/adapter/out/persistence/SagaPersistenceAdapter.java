@@ -19,11 +19,11 @@ class SagaPersistenceAdapter implements SagaRepositoryPort {
     private static final String SEPARATOR = ",";
 
     private final SagaInstanceJpaRepository sagas;
-    private final SagaStepHistoryJpaRepository history;
+    private final SagaStepHistoryJpaRepository historyEntries;
 
     SagaPersistenceAdapter(SagaInstanceJpaRepository sagas, SagaStepHistoryJpaRepository history) {
         this.sagas = sagas;
-        this.history = history;
+        this.historyEntries = history;
     }
 
     /**
@@ -52,12 +52,12 @@ class SagaPersistenceAdapter implements SagaRepositoryPort {
 
     @Override
     public void appendHistory(UUID sagaId, List<SagaHistoryEntry> entries) {
-        history.saveAll(entries.stream().map(entry -> new SagaStepHistoryJpaEntity(sagaId, entry)).toList());
+        historyEntries.saveAll(entries.stream().map(entry -> new SagaStepHistoryJpaEntity(sagaId, entry)).toList());
     }
 
     @Override
     public List<SagaHistoryEntry> history(UUID sagaId) {
-        return history.findBySagaIdOrderByIdAsc(sagaId).stream().map(SagaStepHistoryJpaEntity::toDomain).toList();
+        return historyEntries.findBySagaIdOrderByIdAsc(sagaId).stream().map(SagaStepHistoryJpaEntity::toDomain).toList();
     }
 
     static SagaInstanceJpaEntity toEntity(SagaInstance saga) {
