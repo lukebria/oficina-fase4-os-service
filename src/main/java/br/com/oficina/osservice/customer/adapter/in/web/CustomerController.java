@@ -2,6 +2,7 @@ package br.com.oficina.osservice.customer.adapter.in.web;
 
 import br.com.oficina.osservice.customer.application.port.in.CustomerUseCase;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "Clientes", description = "Cadastro de clientes")
 @RestController
 @RequestMapping("/api/customers")
 public class CustomerController {

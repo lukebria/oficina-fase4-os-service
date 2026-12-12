@@ -2,6 +2,7 @@ package br.com.oficina.osservice.serviceorder.adapter.in.web;
 
 import br.com.oficina.osservice.serviceorder.application.port.in.PublicServiceOrderUseCase;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -11,10 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Rotas protegidas pelo fluxo de autenticação via CPF (token emitido pela Function Serverless externa) — ver
- * docs/architecture.md, seção 5/7.4. O documento do cliente autenticado vem sempre do {@code Authentication}
+ * docs/architecture.md, seção Segurança. O documento do cliente autenticado vem sempre do {@code Authentication}
  * (subject do JWT), nunca de um parâmetro de request: assim um cliente só consegue consultar a própria OS, mesmo
  * de posse de um token válido. Na Fase 4 a aprovação do orçamento pelo cliente fica no Billing Service.
  */
+@Tag(name = "Público", description = "Consulta da OS pelo cliente (JWT de cliente)")
 @RestController
 @Validated
 @RequestMapping("/api/public/service-orders")

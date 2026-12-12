@@ -2,6 +2,7 @@ package br.com.oficina.osservice.serviceorder.adapter.in.web;
 
 import br.com.oficina.osservice.serviceorder.application.port.in.ServiceOrderUseCase;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
+@Tag(name = "Ordens de serviço", description = "Abertura (inicia a saga), consulta, histórico e entrega")
 @RestController
 @RequestMapping("/api/service-orders")
 public class ServiceOrderController {

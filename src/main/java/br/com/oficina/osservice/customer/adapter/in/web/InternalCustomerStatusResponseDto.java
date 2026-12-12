@@ -4,7 +4,7 @@ import br.com.oficina.osservice.customer.domain.Customer;
 
 /**
  * Resposta do endpoint interno consumido pela Function Serverless externa (autenticação via CPF) para checar
- * existência/status do cliente antes de emitir o token — ver docs/architecture.md, seção 5. "status" é
+ * existência/status do cliente antes de emitir o token — ver docs/architecture.md, seção Segurança. "status" é
  * {@code ACTIVE}/{@code INACTIVE} (persistido em {@code Customer.status}) quando encontrado, ou
  * {@code NOT_FOUND} — um valor só de resposta, nunca persistido — quando o documento não existe.
  */

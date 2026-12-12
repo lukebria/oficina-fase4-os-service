@@ -17,7 +17,7 @@ import java.util.List;
 
 /**
  * Autentica chamadas de serviço-a-serviço (ex: a Function Serverless de autenticação via CPF, em outro repositório)
- * que precisam consultar {@code /api/internal/**} sem um JWT de usuário/cliente — ver docs/architecture.md, seção 5.
+ * que precisam consultar {@code /api/internal/**} sem um JWT de usuário/cliente — ver docs/architecture.md, seção Segurança.
  */
 @Component
 public class InternalApiKeyAuthenticationFilter extends OncePerRequestFilter {
