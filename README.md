@@ -22,5 +22,11 @@ fila `os-saga-replies` para receber, consumo idempotente e `traceparent` nos atr
 um exemplo de cada mensagem em [`docs/contracts/`](docs/contracts/README.md). Desligada por padrão
 (`MESSAGING_ENABLED=false`): local e nos testes nada precisa da AWS.
 
+## Infra própria (Terraform)
+
+RDS PostgreSQL (senha no Secrets Manager), fila de respostas SQS FIFO com DLQ e tópico SNS FIFO por ambiente, em
+[`infra/`](infra/README.md). Validada no CI (`fmt` e `validate`, sem credenciais) e analisada pelo SonarCloud;
+`plan`/`apply` pelo workflow `Infra (Terraform)` e destroy pelo `Destroy (infra do OS Service)`.
+
 ## Fluxo de branches
 `feat/*` → `homolog` → `master` (PR obrigatório; `master` protegida).
