@@ -1,0 +1,31 @@
+# Configuração não secreta do OS Service (plano 04.6). Placeholders ${...} substituídos pelo cd.yml com envsubst.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: os-service-config
+  labels:
+    app: os-service
+data:
+  # Banco: RDS do passo 5; um database por ambiente, criado pelo initContainer db-init.
+  DB_HOST: "${DB_HOST}"
+  DB_PORT: "${DB_PORT}"
+  DB_NAME: "os_${NAMESPACE}"
+  # Mensageria SQS/SNS FIFO (plano 04.3): filas descobertas pelo nome com o sufixo do ambiente.
+  MESSAGING_ENABLED: "true"
+  MESSAGING_ENV: "${NAMESPACE}"
+  AWS_REGION: "${AWS_REGION}"
+  OS_EVENTS_TOPIC_ARN: "${OS_EVENTS_TOPIC_ARN}"
+  # Prazos da saga (decisão 17): padrões do app, encurtáveis por variables do GitHub para o vídeo.
+  SAGA_TIMEOUT_DIAGNOSIS: "${SAGA_TIMEOUT_DIAGNOSIS}"
+  SAGA_TIMEOUT_BUDGET: "${SAGA_TIMEOUT_BUDGET}"
+  SAGA_TIMEOUT_APPROVAL: "${SAGA_TIMEOUT_APPROVAL}"
+  SAGA_TIMEOUT_PAYMENT: "${SAGA_TIMEOUT_PAYMENT}"
+  SAGA_TIMEOUT_EXECUTION_START: "${SAGA_TIMEOUT_EXECUTION_START}"
+  SAGA_TIMEOUT_COMPENSATION: "${SAGA_TIMEOUT_COMPENSATION}"
+  JWT_EXPIRES_IN_MINUTES: "${JWT_EXPIRES_IN_MINUTES}"
+  CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS}"
+  # Observabilidade (plano 09): inerte por padrão (sampling 0, export de métricas desligado).
+  NEW_RELIC_OTLP_ENDPOINT: "${NEW_RELIC_OTLP_ENDPOINT}"
+  NEW_RELIC_OTLP_METRICS_ENDPOINT: "${NEW_RELIC_OTLP_METRICS_ENDPOINT}"
+  TRACING_SAMPLING_PROBABILITY: "${TRACING_SAMPLING_PROBABILITY}"
+  OTLP_METRICS_EXPORT_ENABLED: "${OTLP_METRICS_EXPORT_ENABLED}"

@@ -1,0 +1,25 @@
+# Consulta pública de OS pelo cliente: o Kong valida o JWT de cliente na borda (plugin customer-jwt-auth, criado pelo
+# oficina-fase4-infra-k8s, ADR-006). Ingress separado para o plugin não valer nas demais rotas; o Kong prioriza o
+# caminho mais específico.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: os-service-public
+  labels:
+    app: os-service
+  annotations:
+    konghq.com/strip-path: "false"
+    konghq.com/plugins: customer-jwt-auth
+spec:
+  ingressClassName: kong
+  rules:
+    - host: ${INGRESS_HOST}
+      http:
+        paths:
+          - path: /os/api/public/service-orders
+            pathType: Prefix
+            backend:
+              service:
+                name: os-service
+                port:
+                  name: http

@@ -28,5 +28,29 @@ RDS PostgreSQL (senha no Secrets Manager), fila de respostas SQS FIFO com DLQ e 
 [`infra/`](infra/README.md). Validada no CI (`fmt` e `validate`, sem credenciais) e analisada pelo SonarCloud;
 `plan`/`apply` pelo workflow `Infra (Terraform)` e destroy pelo `Destroy (infra do OS Service)`.
 
+## Deploy (Kubernetes)
+
+O workflow `CD` roda depois do CI verde num push em `homolog` ou `master`, ou por disparo manual. Ele só roda com a
+variable `DEPLOY_ENABLED=true` (ou no disparo manual), porque gasta crédito do Learner Lab. Etapas:
+`infra.yml` (Terraform) → imagem no ECR `oficina-fase4-os-service` (tag = SHA) → `kubectl apply` de [`k8s/`](k8s/) →
+`rollout status` → smoke test em `/os/actuator/health` pelo Kong.
+
+| Branch | Namespace | Host no Kong | Database |
+|---|---|---|---|
+| `master` | `prod` | hostname do Load Balancer do Kong | `os_prod` |
+| `homolog` | `homolog` | `homolog.oficina-fase4.local` (enviar o cabeçalho `Host`) | `os_homolog` |
+
+- Exemplo em homolog: `curl -H "Host: homolog.oficina-fase4.local" http://<lb-do-kong>/os/actuator/health`. Swagger
+  em `/os/swagger-ui.html`.
+- O initContainer `db-init` cria o database do ambiente se ele não existir. Usuário e senha vêm do Secrets Manager
+  (passo 5) e nunca passam por arquivo.
+- Pré-requisitos: `oficina-fase4-infra-k8s` no ar, credenciais AWS válidas nos secrets do repositório e os secrets
+  da aplicação (`JWT_SECRET`, `CUSTOMER_JWT_SECRET`, `INTERNAL_API_KEY`, `SEED_ADMIN_PASSWORD`, `MAIL_*`,
+  `NEW_RELIC_LICENSE_KEY`).
+- Prazos da saga encurtáveis para demonstração pelas variables `SAGA_TIMEOUT_*` (ex.: `SAGA_TIMEOUT_PAYMENT=3m`).
+- Para derrubar: rodar `Destroy (infra do OS Service)` antes do destroy do infra-k8s; os recursos do Kubernetes
+  somem com o cluster. Para tirar só o serviço do ar: `kubectl delete -n <ns> deployment/os-service service/os-service
+  hpa/os-service ingress/os-service ingress/os-service-public configmap/os-service-config secret/os-service-secrets`.
+
 ## Fluxo de branches
 `feat/*` → `homolog` → `master` (PR obrigatório; `master` protegida).

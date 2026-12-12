@@ -16,6 +16,10 @@ on:
       action:
         type: string
         default: apply
+      ref:
+        description: "Commit a aplicar (o cd.yml passa o SHA implantado; no workflow_run o padrão seria a branch padrão)"
+        type: string
+        default: ""
     outputs:
       os_events_topic_arns:
         description: "Mapa ambiente => ARN do tópico de eventos (JSON)"
@@ -50,6 +54,8 @@ jobs:
       rds_secret_name: ${{ steps.out.outputs.rds_secret_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -93,7 +99,7 @@ jobs:
         if: inputs.action == 'apply'
         run: |
           {
-            echo "os_events_topic_arns=$(terraform output -json os_events_topic_arns)"
+            echo "os_events_topic_arns=$(terraform output -json os_events_topic_arns | jq -c .)"
             echo "rds_identifier=$(terraform output -raw rds_identifier)"
             echo "rds_secret_name=$(terraform output -raw rds_secret_name)"
           } >> "$GITHUB_OUTPUT"
